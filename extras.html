@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Augusto Del Zotto · Extras</title>
+  <meta name="description" content="Augusto Del Zotto · Rossby–Haurwitz flows simulation">
+  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="assets/palette.css?v=4">
+  <script defer src="assets/flow-preview.js?v=2"></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="blackboard">
+    <div class="wrap bar">
+      <nav aria-label="Main">
+        <a href="index.html">Home</a>
+        <a href="math.html">Math</a>
+        <a href="teaching.html">Teaching</a>
+        <a href="extras.html" aria-current="page">Extras</a>
+      </nav>
+    </div>
+    <p class="board-credit">* Picture of my 30th birthday card, prompted by <a href="https://www.math.uzh.ch/en/member?cHash=270813ceb9a301c8325dcbcf9694e7f6&amp;key1=41416">Bernhard Kepka</a>.</p>
+  </header>
+  <main id="main" aria-label="Extras">
+    <div class="wrap academic">
+      <div class="page-intro extras-intro">
+        <p>Explore how alternating flows mix particles on the sphere.</p>
+        <button id="preview-toggle" type="button" aria-label="Pause preview" title="Pause preview" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/>
+            <path class="play" d="M6 3l14 9-14 9z"/>
+          </svg>
+        </button>
+      </div>
+      <ul class="extra-list" role="list">
+        <li id="simulation">
+          <a href="simulation.html">
+            <div class="project-preview">
+              <canvas id="flow-preview" width="600" height="600" aria-hidden="true"></canvas>
+            </div>
+            <h2>Rossby–Haurwitz flows</h2>
+            <p>An interactive simulation of mixing on the sphere.</p>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </main>
+  <footer class="wrap">
+    <span>Augusto Del Zotto</span>
+    <a href="assets/augusto-del-zotto-cv.pdf" aria-label="CV (PDF)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l5 5v15H5V2h1ZM14 2v6h5M9 12h6M9 16h6"/></svg>CV</a>
+    <a href="#top">Back to top<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></a>
+  </footer>
+</body>
+</html>

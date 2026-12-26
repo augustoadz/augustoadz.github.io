@@ -1,0 +1,11 @@
+:root {
+  --paper: #fffcf2;
+  --ink: #372b16;
+  --accent: #805100;
+  --pigment: #efb526;
+  --highlight: #ffe083;
+  --tint: #fff0bc;
+  --muted: #695b43;
+  --line: #e5d7af;
+}
+::selection { color: var(--ink); background: var(--tint); }

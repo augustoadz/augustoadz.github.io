@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alternating Rossby-Haurwitz flow on S²</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%; overflow: hidden;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #ffffff; color: #1a1a1a;
+  }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+  #canvas-container { flex: 1; position: relative; }
+  #canvas-container canvas { display: block; }
+  #info {
+    position: absolute; top: 10px; left: 10px;
+    background: rgba(255,255,255,0.94); border: 1px solid #d0d0d0;
+    padding: 9px 12px; border-radius: 6px;
+    font-size: 12px; line-height: 1.45;
+    max-width: 360px; pointer-events: none;
+  }
+  #info .formula { font-family: "SF Mono", Consolas, monospace; font-size: 11px; color: #444; }
+  #controls {
+    flex: 0 0 auto;
+    padding: 9px 12px;
+    background: var(--paper); accent-color: var(--accent);
+    border-top: 1px solid #d0d0d0;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+    font-size: 12px;
+  }
+  #controls button {
+    border: 1px solid #b0b0b0; background: #ffffff; padding: 5px 11px;
+    border-radius: 4px; cursor: pointer; font-size: 12px;
+    transition: background 0.12s;
+  }
+  #controls button:hover { background: #e8e8e8; }
+  #controls button:active { background: #d8d8d8; }
+  #controls button:disabled { opacity: 0.45; cursor: default; }
+  #controls button:disabled:hover { background: #ffffff; }
+  #controls .mode-btn.active {
+    background: var(--accent); color: white; border-color: var(--accent);
+  }
+  #controls .mode-btn.active:hover { background: var(--ink); }
+  #controls .mode-group { display: inline-flex; align-items: center; gap: 4px; }
+  #controls .mode-group .mode-btn { padding: 5px 10px; }
+  #controls input[type=range] { vertical-align: middle; }
+  #controls input[type=range]:disabled { opacity: 0.45; }
+  #controls .sep { width: 1px; height: 22px; background: #c8c8c8; margin: 0 3px; }
+  #controls .lab { color: #444; }
+  #time-slider { width: 230px; }
+  #speed-slider, #kappa-slider, #count-slider, #size-slider, #amp-slider { width: 110px; }
+  #time-display, #speed-display, #kappa-display, #count-display, #size-display, #amp-display {
+    display: inline-block; min-width: 46px;
+    font-family: "SF Mono", Consolas, monospace; font-size: 11px;
+    color: #1a1a1a;
+  }
+  .grouped { display: inline-flex; align-items: center; gap: 4px; }
+  .grouped.disabled-look { opacity: 0.55; }
+
+  #app { height: 100dvh; }
+  #canvas-container { min-height: 0; }
+  #canvas-container canvas { position: absolute; inset: 0; }
+  #info { z-index: 1; }
+  #controls a { color: var(--accent); padding: 6px; }
+  #controls { max-height: 45%; overflow: auto; }
+  @media (max-width: 850px), (max-height: 580px) {
+    #info { display: none; }
+    #controls { gap: 7px; }
+    #time-slider { width: 49%; }
+    #controls .sep { display: none; }
+    #controls button { min-height: 34px; }
+  }
+</style>
+  <link rel="stylesheet" href="assets/palette.css?v=4">
+</head>
+<body>
+<div id="app">
+  <div id="canvas-container">
+    <div id="info"></div>
+  </div>
+  <div id="controls">
+    <a href="extras.html">Back to Extras</a>
+    <button id="play-pause">▶ Start</button>
+    <button id="reset">⟳ Reset</button>
+    <div class="sep"></div>
+    <span class="lab">t =</span>
+    <input type="range" id="time-slider" aria-label="Time" min="0" max="12" step="0.005" value="0">
+    <span id="time-display">0.000</span>
+    <div class="sep"></div>
+    <button class="jump" data-t="0">t=0</button>
+    <button class="jump" data-t="2">t=2</button>
+    <button class="jump" data-t="12">t=12</button>
+    <div class="sep"></div>
+    <span class="lab">speed</span>
+    <input type="range" id="speed-slider" aria-label="Speed" min="0" max="2" step="0.05" value="1">
+    <span id="speed-display">1.00×</span>
+    <div class="sep"></div>
+    <span id="kappa-group" class="grouped">
+      <span class="lab">κ =</span>
+      <input type="range" id="kappa-slider" aria-label="Diffusion" min="0" max="0.005" step="0.0005" value="0">
+      <span id="kappa-display">0.0000</span>
+    </span>
+    <div class="sep"></div>
+    <span class="mode-group">
+      <span class="lab">flow:</span>
+      <button id="mode-shear" class="mode-btn active">single shear</button>
+      <button id="mode-alt" class="mode-btn">alternating</button>
+    </span>
+    <div class="sep"></div>
+    <span id="amp-group" class="grouped disabled-look">
+      <span class="lab">N =</span>
+      <input type="range" id="amp-slider" aria-label="Amplitude" min="0.5" max="6" step="0.1" value="3.0" disabled>
+      <span id="amp-display">3.0</span>
+    </span>
+    <button id="randomize-btn" disabled>🎲 Randomize</button>
+    <div class="sep"></div>
+    <span class="grouped">
+      <span class="lab">particles</span>
+      <input type="range" id="count-slider" aria-label="Particle count" min="10000" max="100000" step="500" value="20000">
+      <span id="count-display">20000</span>
+    </span>
+    <span class="grouped">
+      <span class="lab">size</span>
+      <input type="range" id="size-slider" aria-label="Particle size" min="0.01" max="0.04" step="0.005" value="0.015">
+      <span id="size-display">0.015</span>
+    </span>
+    <span>Built with AI assistance · <a href="https://drive.google.com/file/d/1sEqcBSMS93n-Y242ekipdXOo7t12SsEH/view?usp=sharing">Source code</a></span>
+  </div>
+</div>
+
+<script src="assets/three/three.min.js"></script>
+<script src="assets/three/OrbitControls.js"></script>
+<script>
+// =================== Parameters ===================
+const T_MAX           = 12.0;     // total simulated time (6 periods × 2)
+const N_BANDS         = 8;
+const HALF_WIDTH      = 0.10;     // initial half-width of particle strips, radians
+const SPHERE_R        = 1.0;
+const PARTICLE_INFL   = 1.012;
+const MAX_PARTICLES   = 100000;
+
+const COLOR_RED       = 0xD6332B;
+const COLOR_BLUE      = 0x2D5BD8;
+const COLOR_SPHERE    = 0xECECEC;
+const COLOR_BLACK     = 0x000000;
+const COLOR_BG        = 0xFFFFFF;
+
+const ELEV_DEG        = 18;
+const AZIM_DEG        = -78;
+const PHI_0           = AZIM_DEG * Math.PI / 180;  // strip base longitude
+const CAM_DIST        = 3.6;
+
+const MAX_SUBSTEP_DT  = 0.02;     // EM substep ceiling for Brownian motion
+
+// =================== Mutable state ===================
+let t                 = 0;
+let speed             = 1.0;
+let playing           = false;
+let kappa             = 0;
+let flowMode          = "shear";   // "shear" or "alternating"
+
+let N_PARTICLES       = 20000;
+let N_PER_BAND        = N_PARTICLES / N_BANDS;
+
+// =================== Random amplitudes (seedable PRNG) ===================
+let amplitudeN        = 3.0;
+let amplitudeSeed     = 42;
+let amplitudeRng      = null;
+let randomAmplitudes  = [];      // array of {omega1, omega2}
+
+function mulberry32(seed) {
+  let s = (seed | 0) >>> 0;
+  return function() {
+    s = (s + 0x6D2B79F5) | 0;
+    let x = s;
+    x = Math.imul(x ^ (x >>> 15), x | 1);
+    x ^= x + Math.imul(x ^ (x >>> 7), x | 61);
+    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function regenerateAmplitudes() {
+  amplitudeRng = mulberry32(amplitudeSeed);
+  randomAmplitudes = [];
+}
+
+function ensureAmplitudes(periodCount) {
+  while (randomAmplitudes.length < periodCount) {
+    const u1 = amplitudeRng();
+    const u2 = amplitudeRng();
+    randomAmplitudes.push({
+      omega1: (2 * u1 - 1) * amplitudeN,
+      omega2: (2 * u2 - 1) * amplitudeN
+    });
+  }
+}
+
+regenerateAmplitudes();
+ensureAmplitudes(10);
+
+// =================== Box-Muller for Brownian motion ===================
+let randnSpare = null;
+function randn() {
+  if (randnSpare !== null) {
+    const r = randnSpare; randnSpare = null; return r;
+  }
+  let u1;
+  do { u1 = Math.random(); } while (u1 < 1e-12);
+  const u2  = Math.random();
+  const mag = Math.sqrt(-2 * Math.log(u1));
+  randnSpare = mag * Math.sin(2 * Math.PI * u2);
+  return mag * Math.cos(2 * Math.PI * u2);
+}
+
+// =================== Three.js scene ===================
+const container = document.getElementById('canvas-container');
+const W0 = container.clientWidth, H0 = container.clientHeight;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(COLOR_BG);
+
+function fieldOfView(aspect) { return 2 * Math.atan(Math.tan(Math.PI / 8) / Math.min(1, aspect)) * 180 / Math.PI; }
+const camera = new THREE.PerspectiveCamera(fieldOfView(W0 / H0), W0 / H0, 0.01, 100);
+const elev = ELEV_DEG * Math.PI / 180;
+const azim = AZIM_DEG * Math.PI / 180;
+camera.position.set(
+  CAM_DIST * Math.cos(elev) * Math.cos(azim),
+  CAM_DIST * Math.cos(elev) * Math.sin(azim),
+  CAM_DIST * Math.sin(elev)
+);
+camera.up.set(0, 0, 1);
+camera.lookAt(0, 0, 0);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+renderer.setSize(W0, H0);
+container.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 1.8;
+controls.maxDistance = 8.0;
+
+// =================== Sphere ===================
+const sphereGeom = new THREE.SphereGeometry(SPHERE_R, 96, 64);
+const sphereMat  = new THREE.MeshBasicMaterial({
+  color: COLOR_SPHERE,
+  polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1
+});
+const sphereMesh = new THREE.Mesh(sphereGeom, sphereMat);
+scene.add(sphereMesh);
+
+// =================== Equator (dashed black, front arc) ===================
+{
+  const NSEG = 240;
+  const pts  = [];
+  for (let i = 0; i <= NSEG; i++) {
+    const phi = -Math.PI + 2 * Math.PI * (i / NSEG);
+    pts.push(new THREE.Vector3(Math.cos(phi), Math.sin(phi), 0));
+  }
+  const eqGeom = new THREE.BufferGeometry().setFromPoints(pts);
+  const eqMat  = new THREE.LineDashedMaterial({
+    color: COLOR_BLACK, dashSize: 0.06, gapSize: 0.04, linewidth: 1.5
+  });
+  const eqLine = new THREE.Line(eqGeom, eqMat);
+  eqLine.computeLineDistances();
+  eqLine.scale.set(1.001, 1.001, 1.001);
+  scene.add(eqLine);
+}
+
+// =================== Pole dot (+z) ===================
+{
+  const poleGeom = new THREE.SphereGeometry(0.022, 20, 12);
+  const poleMat  = new THREE.MeshBasicMaterial({ color: COLOR_BLACK });
+  const poleMesh = new THREE.Mesh(poleGeom, poleMat);
+  poleMesh.position.set(0, 0, 1.01);
+  scene.add(poleMesh);
+}
+
+// =================== Particles ===================
+const initialParticles  = new Float32Array(MAX_PARTICLES * 3);
+const particlePositions = new Float32Array(MAX_PARTICLES * 3);
+const particleColors    = new Float32Array(MAX_PARTICLES * 3);
+
+// Stable color assignment across N changes (strided layout)
+const RED_R  = ((COLOR_RED >> 16) & 0xff) / 255;
+const RED_G  = ((COLOR_RED >>  8) & 0xff) / 255;
+const RED_B  = ( COLOR_RED        & 0xff) / 255;
+const BLUE_R = ((COLOR_BLUE >> 16) & 0xff) / 255;
+const BLUE_G = ((COLOR_BLUE >>  8) & 0xff) / 255;
+const BLUE_B = ( COLOR_BLUE        & 0xff) / 255;
+
+(function assignColours() {
+  for (let p = 0; p < MAX_PARTICLES; p++) {
+    const k     = p % N_BANDS;
+    const isRed = (k % 2 === 0);
+    const idx   = p * 3;
+    particleColors[idx    ] = isRed ? RED_R  : BLUE_R;
+    particleColors[idx + 1] = isRed ? RED_G  : BLUE_G;
+    particleColors[idx + 2] = isRed ? RED_B  : BLUE_B;
+  }
+})();
+
+function initializeParticles() {
+  N_PER_BAND  = Math.floor(N_PARTICLES / N_BANDS);
+  N_PARTICLES = N_PER_BAND * N_BANDS;
+  for (let p = 0; p < N_PARTICLES; p++) {
+    const k       = p % N_BANDS;
+    const phiBase = PHI_0 + k * Math.PI / 4;
+    const z       = -1 + 2 * Math.random();
+    const cosT    = Math.sqrt(Math.max(0, 1 - z * z));
+    const s       = (-1 + 2 * Math.random()) * HALF_WIDTH;
+    const phi     = phiBase + s;
+    const idx     = p * 3;
+    initialParticles[idx    ] = cosT * Math.cos(phi);
+    initialParticles[idx + 1] = cosT * Math.sin(phi);
+    initialParticles[idx + 2] = z;
+  }
+  particlePositions.set(initialParticles.subarray(0, N_PARTICLES * 3));
+}
+initializeParticles();
+
+const particleGeom = new THREE.BufferGeometry();
+particleGeom.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+particleGeom.setAttribute('color',    new THREE.BufferAttribute(particleColors, 3));
+particleGeom.setDrawRange(0, N_PARTICLES);
+const particleMat = new THREE.PointsMaterial({
+  size: 0.015, vertexColors: true, sizeAttenuation: true
+});
+const particleSystem = new THREE.Points(particleGeom, particleMat);
+particleSystem.scale.set(PARTICLE_INFL, PARTICLE_INFL, PARTICLE_INFL);
+scene.add(particleSystem);
+
+// =================== Alternating flow ===================
+// Phase A (z-rotation): rotate by angle omega*z*dt about z-axis (z preserved).
+// Phase B (y-rotation): rotate by angle omega*y*dt about y-axis (y preserved).
+
+function applyZPhase(positions, count, omega, dt, kappaVal) {
+  const noiseScale = kappaVal > 0 ? Math.sqrt(2 * kappaVal * dt) : 0;
+  for (let i = 0; i < count; i++) {
+    const idx = i * 3;
+    const x = positions[idx    ];
+    const y = positions[idx + 1];
+    const z = positions[idx + 2];
+
+    // Exact rotation about z by omega*z*dt
+    const angle = omega * z * dt;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    let X = c * x - s * y;
+    let Y = s * x + c * y;
+    let Z = z;
+
+    if (noiseScale > 0) {
+      // Tangent-projected isotropic Brownian increment
+      let nx = randn(), ny = randn(), nz = randn();
+      const proj = nx * X + ny * Y + nz * Z;
+      nx -= proj * X; ny -= proj * Y; nz -= proj * Z;
+      X += noiseScale * nx;
+      Y += noiseScale * ny;
+      Z += noiseScale * nz;
+    }
+
+    const inv = 1.0 / Math.sqrt(X * X + Y * Y + Z * Z);
+    positions[idx    ] = X * inv;
+    positions[idx + 1] = Y * inv;
+    positions[idx + 2] = Z * inv;
+  }
+}
+
+function applyYPhase(positions, count, omega, dt, kappaVal) {
+  const noiseScale = kappaVal > 0 ? Math.sqrt(2 * kappaVal * dt) : 0;
+  for (let i = 0; i < count; i++) {
+    const idx = i * 3;
+    const x = positions[idx    ];
+    const y = positions[idx + 1];
+    const z = positions[idx + 2];
+
+    // Exact rotation about y by omega*y*dt
+    const angle = omega * y * dt;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    let X =  c * x + s * z;
+    let Y =  y;
+    let Z = -s * x + c * z;
+
+    if (noiseScale > 0) {
+      let nx = randn(), ny = randn(), nz = randn();
+      const proj = nx * X + ny * Y + nz * Z;
+      nx -= proj * X; ny -= proj * Y; nz -= proj * Z;
+      X += noiseScale * nx;
+      Y += noiseScale * ny;
+      Z += noiseScale * nz;
+    }
+
+    const inv = 1.0 / Math.sqrt(X * X + Y * Y + Z * Z);
+    positions[idx    ] = X * inv;
+    positions[idx + 1] = Y * inv;
+    positions[idx + 2] = Z * inv;
+  }
+}
+
+// Advance positions from t0 to t1 under the chosen flow.
+// Single-shear:  one continuous u^b phase with amplitude 1.
+// Alternating:   splits at integer phase boundaries with random amplitudes.
+function advancePositions(positions, count, t0, t1) {
+  if (t1 <= t0 || count <= 0) return;
+  const useNoise = kappa > 0;
+
+  if (flowMode === "shear") {
+    const span = t1 - t0;
+    if (useNoise) {
+      const numSub = Math.max(1, Math.ceil(span / MAX_SUBSTEP_DT));
+      const dt     = span / numSub;
+      for (let s = 0; s < numSub; s++) {
+        applyZPhase(positions, count, 1.0, dt, kappa);
+      }
+    } else {
+      // Exact in a single step: z is preserved throughout the u^b flow
+      applyZPhase(positions, count, 1.0, span, 0);
+    }
+    return;
+  }
+
+  // Alternating mode
+  let tt = t0;
+  while (tt < t1) {
+    const phaseStart    = Math.floor(tt + 1e-12);
+    const phaseEnd      = phaseStart + 1;
+    const stopAt        = Math.min(phaseEnd, t1);
+    const phaseRem      = stopAt - tt;
+    if (phaseRem <= 0) { tt = stopAt; continue; }
+
+    const isZPhase  = (phaseStart % 2 === 0);
+    const periodIdx = Math.floor(phaseStart / 2);
+    ensureAmplitudes(periodIdx + 1);
+    const amp   = randomAmplitudes[periodIdx];
+    const omega = isZPhase ? amp.omega1 : amp.omega2;
+
+    if (useNoise) {
+      const numSub = Math.max(1, Math.ceil(phaseRem / MAX_SUBSTEP_DT));
+      const dt     = phaseRem / numSub;
+      for (let s = 0; s < numSub; s++) {
+        if (isZPhase) applyZPhase(positions, count, omega, dt, kappa);
+        else          applyYPhase(positions, count, omega, dt, kappa);
+      }
+    } else {
+      // Deterministic rotation is exact in a single step (z or y preserved within the phase)
+      if (isZPhase) applyZPhase(positions, count, omega, phaseRem, 0);
+      else          applyYPhase(positions, count, omega, phaseRem, 0);
+    }
+
+    tt = stopAt;
+  }
+}
+
+function advanceParticlesFn(t0, t1) {
+  if (t1 <= t0) return;
+  advancePositions(particlePositions, N_PARTICLES, t0, t1);
+  particleGeom.attributes.position.needsUpdate = true;
+}
+
+function replayParticles(targetT) {
+  particlePositions.set(initialParticles.subarray(0, N_PARTICLES * 3));
+  advanceParticlesFn(0, targetT);
+}
+
+// =================== UI ===================
+const timeSlider    = document.getElementById('time-slider');
+const timeDisplay   = document.getElementById('time-display');
+const speedSlider   = document.getElementById('speed-slider');
+const speedDisplay  = document.getElementById('speed-display');
+const playPauseBtn  = document.getElementById('play-pause');
+const resetBtn      = document.getElementById('reset');
+const kappaSlider   = document.getElementById('kappa-slider');
+const kappaDisplay  = document.getElementById('kappa-display');
+const countSlider   = document.getElementById('count-slider');
+const countDisplay  = document.getElementById('count-display');
+const sizeSlider    = document.getElementById('size-slider');
+const sizeDisplay   = document.getElementById('size-display');
+const ampSlider     = document.getElementById('amp-slider');
+const ampDisplay    = document.getElementById('amp-display');
+const ampGroup      = document.getElementById('amp-group');
+const randomizeBtn  = document.getElementById('randomize-btn');
+const modeShearBtn  = document.getElementById('mode-shear');
+const modeAltBtn    = document.getElementById('mode-alt');
+const infoPanel     = document.getElementById('info');
+
+function updateInfoPanel() {
+  if (flowMode === "shear") {
+    infoPanel.innerHTML =
+      '<b>' + 'Single Rossby-Haurwitz flow on S²' + '</b><br>' +
+      '<span class="formula">u<sup>b</sup>(x) = (b·x)(b×x),  b = (0,0,1)</span><br>' +
+      'Time-t flow' + ': <span class="formula">(θ, φ) ↦ (θ, φ + t·sinθ)</span> — ' + 'pure shear' + '.<br>' +
+      '<span style="color:#888">' + 'No mixing. Switch to alternating to see mixing emerge.' + '</span>';
+  } else {
+    infoPanel.innerHTML =
+      '<b>' + 'Alternating Rossby-Haurwitz flow on S²' + '</b><br>' +
+      '<span class="formula">u<sup>b</sup>(x) = ω₁(b·x)(b×x),  b = (0,0,1)</span><br>' +
+      '<span class="formula">u<sup>a</sup>(x) = ω₂(a·x)(a×x),  a = (0,1,0)</span><br>' +
+      'Each period' + ': <span class="formula">f<sub>ω</sub> = f<sup>a</sup><sub>ω₂</sub> ∘ f<sup>b</sup><sub>ω₁</sub></span>,<br>' +
+      'with ' + '<span class="formula">ω₁, ω₂ ~ Unif([−N, N])</span> i.i.d.<br>' +
+      '<span style="color:#888">' + 'Exponentially mixing; diffusion adds √(2κ)·dW.' + '</span>';
+  }
+}
+
+function setFlowMode(mode) {
+  if (mode !== "shear" && mode !== "alternating") return;
+  flowMode = mode;
+  const isAlt = (mode === "alternating");
+  modeShearBtn.classList.toggle('active', !isAlt);
+  modeAltBtn.classList.toggle('active',  isAlt);
+  ampSlider.disabled    = !isAlt;
+  randomizeBtn.disabled = !isAlt;
+  ampGroup.classList.toggle('disabled-look', !isAlt);
+  updateInfoPanel();
+  setTimeDirect(t);
+}
+
+function setPlaying(p) {
+  playing = p;
+  playPauseBtn.textContent = playing ? '⏸ Pause' : '▶ Start';
+}
+
+function setTimeDirect(newT, syncSlider = true) {
+  t = Math.max(0, Math.min(T_MAX, newT));
+  replayParticles(t);
+  if (syncSlider) timeSlider.value = t;
+  timeDisplay.textContent = t.toFixed(3);
+}
+
+function rebuildParticles() {
+  const desired = parseInt(countSlider.value, 10);
+  N_PARTICLES = Math.min(MAX_PARTICLES, Math.max(N_BANDS, desired));
+  initializeParticles();
+  particleGeom.setDrawRange(0, N_PARTICLES);
+  replayParticles(t);
+  particleGeom.attributes.position.needsUpdate = true;
+  countDisplay.textContent = N_PARTICLES.toString();
+}
+
+playPauseBtn.addEventListener('click', () => setPlaying(!playing));
+resetBtn.addEventListener('click', () => { setTimeDirect(0); setPlaying(false); });
+
+timeSlider.addEventListener('input', e => {
+  setTimeDirect(parseFloat(e.target.value), false);
+  setPlaying(false);
+});
+
+speedSlider.addEventListener('input', e => {
+  speed = parseFloat(e.target.value);
+  speedDisplay.textContent = speed.toFixed(2) + '×';
+});
+
+document.querySelectorAll('button.jump').forEach(btn => {
+  btn.addEventListener('click', () => {
+    setTimeDirect(parseFloat(btn.dataset.t));
+    setPlaying(false);
+  });
+});
+
+kappaSlider.addEventListener('input', e => {
+  kappa = parseFloat(e.target.value);
+  kappaDisplay.textContent = kappa.toFixed(4);
+});
+kappaSlider.addEventListener('change', () => {
+  replayParticles(t);
+});
+
+countSlider.addEventListener('input', e => {
+  countDisplay.textContent = e.target.value;
+});
+countSlider.addEventListener('change', rebuildParticles);
+
+sizeSlider.addEventListener('input', e => {
+  const v = parseFloat(e.target.value);
+  particleMat.size = v;
+  sizeDisplay.textContent = v.toFixed(3);
+});
+
+ampSlider.addEventListener('input', e => {
+  amplitudeN = parseFloat(e.target.value);
+  ampDisplay.textContent = amplitudeN.toFixed(1);
+});
+ampSlider.addEventListener('change', () => {
+  regenerateAmplitudes();
+  setTimeDirect(t);
+});
+
+randomizeBtn.addEventListener('click', () => {
+  amplitudeSeed = Math.floor(Math.random() * 0x7FFFFFFF) + 1;
+  regenerateAmplitudes();
+  setTimeDirect(t);
+});
+
+modeShearBtn.addEventListener('click', () => setFlowMode("shear"));
+modeAltBtn  .addEventListener('click', () => setFlowMode("alternating"));
+
+new ResizeObserver(() => {
+  const W = container.clientWidth, H = container.clientHeight;
+  camera.aspect = W / H;
+  camera.fov = fieldOfView(camera.aspect);
+  camera.updateProjectionMatrix();
+  renderer.setSize(W, H);
+}).observe(container);
+
+// =================== Initial display values ===================
+countDisplay.textContent = N_PARTICLES.toString();
+sizeDisplay.textContent  = parseFloat(sizeSlider.value).toFixed(3);
+ampDisplay.textContent   = amplitudeN.toFixed(1);
+kappaDisplay.textContent = kappa.toFixed(4);
+speedDisplay.textContent = speed.toFixed(2) + '×';
+timeDisplay.textContent  = t.toFixed(3);
+setPlaying(playing);
+updateInfoPanel();
+
+// =================== Animation loop ===================
+let lastTimeMs = performance.now();
+
+function tick(nowMs) {
+  requestAnimationFrame(tick);
+  const dtReal = Math.min(0.05, (nowMs - lastTimeMs) / 1000);
+  lastTimeMs   = nowMs;
+
+  if (playing) {
+    const dtSim = dtReal * speed;
+    if (dtSim > 0) {
+      let newT = t + dtSim;
+      if (newT >= T_MAX) {
+        // Loop: re-initialise at t=0 and advance the remainder
+        const rem = newT - T_MAX;
+        setTimeDirect(rem, true);
+      } else {
+        advanceParticlesFn(t, newT);
+        t = newT;
+        timeSlider.value = t;
+        timeDisplay.textContent = t.toFixed(3);
+      }
+    }
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+tick(performance.now());
+</script>
+</body>
+</html>
