@@ -1,3 +1,5 @@
+import { setupPreview } from './preview-playback.js';
+
 // One period of the alternating Rossby–Haurwitz flow, without diffusion.
 // Render only the visible hemisphere for the small preview.
 (() => {
@@ -43,43 +45,6 @@
     ctx.stroke();
   }
 
-  const toggle = document.getElementById('preview-toggle');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let paused = reduced.matches;
-  let elapsed = 0, last = 0, frame;
-  const visible = new Set();
-
-  function tick(now) {
-    frame = requestAnimationFrame(tick);
-    if (now - last < 1000 / 30) return;
-    elapsed += now - last;
-    last = now;
-    // Reverse the shear smoothly at each end instead of resetting the particles.
-    if (visible.has(canvas)) draw(1 + Math.sin(elapsed * Math.PI / 6000 - .65));
-  }
-
-  function sync() {
-    toggle.classList.toggle('paused', paused);
-    toggle.title = paused ? 'Play preview' : 'Pause preview';
-    toggle.setAttribute('aria-label', toggle.title);
-    cancelAnimationFrame(frame);
-    if (!paused && !document.hidden && visible.size) {
-      last = performance.now();
-      frame = requestAnimationFrame(tick);
-    }
-  }
-
-  draw(paused ? 2 : 1 + Math.sin(-.65));
-  toggle.hidden = false;
-  toggle.addEventListener('click', () => { paused = !paused; sync(); });
-  reduced.addEventListener('change', () => { paused = reduced.matches; sync(); });
-  document.addEventListener('visibilitychange', sync);
-  const observer = new IntersectionObserver(entries => {
-    for (const entry of entries) {
-      if (entry.isIntersecting) visible.add(entry.target);
-      else visible.delete(entry.target);
-    }
-    sync();
-  });
-  observer.observe(canvas);
+  // Start at maximum shear, then reverse smoothly at each end.
+  setupPreview(canvas, ms => draw(1 + Math.cos(ms * Math.PI / 6000)), 30);
 })();

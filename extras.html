@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Augusto Del Zotto – Mathematical Visualisations</title>
-  <meta name="description" content="Explore mixing on the sphere with Augusto Del Zotto’s interactive visualisation of Rossby–Haurwitz flows.">
+  <meta name="description" content="Explore the 2D Euler reading group on nonuniqueness via vanishing viscosity and Augusto Del Zotto’s interactive simulation of Rossby–Haurwitz flows.">
   <link rel="canonical" href="https://augustoadz.github.io/extras.html">
-  <link rel="stylesheet" href="style.css?v=31">
+  <link rel="stylesheet" href="style.css?v=35">
   <link rel="stylesheet" href="assets/palette.css?v=4">
-  <script defer src="assets/flow-preview.js?v=2"></script>
+  <script type="module" src="assets/flow-preview.js?v=4"></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">Skip to content</a>
@@ -26,23 +26,43 @@
   <main id="main" aria-label="Extras">
     <div class="wrap academic">
       <div class="page-intro extras-intro">
-        <p>Explore how alternating flows mix particles on the sphere.</p>
-        <button id="preview-toggle" type="button" aria-label="Pause preview" title="Pause preview" hidden>
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/>
-            <path class="play" d="M6 3l14 9-14 9z"/>
-          </svg>
-        </button>
+        <p>Here you’ll find a reading group I’m part of and an interactive simulation of mixing on the sphere.</p>
       </div>
       <ul class="extra-list" role="list">
+        <li id="euler">
+          <div class="motion-card">
+            <a href="https://sites.google.com/view/copia-di-vanishing-viscosity-2/home-page" target="_blank" rel="noopener">
+              <div class="project-preview">
+                <canvas id="euler-preview" width="640" height="640" aria-hidden="true"></canvas>
+              </div>
+              <h2>2D Euler: Nonuniqueness via vanishing viscosity</h2>
+              <p>A collaborative effort to understand and digest an AI-generated manuscript.</p>
+            </a>
+            <button class="preview-toggle paused" type="button" aria-controls="euler-preview" data-label="2D Euler preview" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/>
+                <path class="play" d="M6 3l14 9-14 9z"/>
+              </svg>
+            </button>
+          </div>
+          <script type="module" src="assets/euler-preview.js?v=2"></script>
+        </li>
         <li id="simulation">
-          <a href="simulation.html" target="_blank" rel="noopener">
-            <div class="project-preview">
-              <canvas id="flow-preview" width="600" height="600" aria-hidden="true"></canvas>
-            </div>
-            <h2>Rossby–Haurwitz flows</h2>
-            <p>An interactive simulation of mixing on the sphere.</p>
-          </a>
+          <div class="motion-card">
+            <a href="simulation.html" target="_blank" rel="noopener">
+              <div class="project-preview">
+                <canvas id="flow-preview" width="600" height="600" aria-hidden="true"></canvas>
+              </div>
+              <h2>Rossby–Haurwitz flows</h2>
+              <p>An interactive simulation of mixing on the sphere.</p>
+            </a>
+            <button class="preview-toggle paused" type="button" aria-controls="flow-preview" data-label="Rossby–Haurwitz preview" hidden>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z"/>
+                <path class="play" d="M6 3l14 9-14 9z"/>
+              </svg>
+            </button>
+          </div>
         </li>
       </ul>
     </div>
